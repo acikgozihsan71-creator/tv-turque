@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TV Turque — Chaînes Officielles</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #111; color: #fff; padding: 16px; }
+.header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.header h1 { font-size: 22px; font-weight: 600; }
+.search { width: 100%; padding: 8px 14px; font-size: 14px; border: 1px solid #444; border-radius: 8px; background: #1e1e1e; color: #fff; margin-bottom: 14px; }
+.cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.cat { padding: 6px 16px; font-size: 13px; border: 1px solid #444; border-radius: 20px; background: transparent; color: #aaa; cursor: pointer; }
+.cat.on { background: #E30A17; color: white; border-color: #E30A17; }
+.count { font-size: 12px; color: #666; margin-bottom: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.card { background: #1e1e1e; border: 1px solid #333; border-radius: 12px; padding: 14px 10px 12px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; transition: border-color 0.15s, background 0.15s; }
+.card:hover { border-color: #E30A17; background: #2a2a2a; }
+.logo-wrap { width: 60px; height: 60px; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
+.logo-wrap .fallback { font-size: 24px; }
+.cname { font-size: 12px; font-weight: 600; color: #fff; line-height: 1.3; }
+.ccat { font-size: 10px; color: #777; }
+.note { font-size: 11px; color: #555; margin-top: 20px; text-align: center; padding-top: 14px; border-top: 1px solid #222; }
+.empty { color: #666; text-align: center; padding: 40px; grid-column: 1/-1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span style="font-size:28px">🇹🇷</span>
+  <h1>TV Turque — Direct</h1>
+</div>
+
+<input class="search" type="text" placeholder="🔍 Rechercher une chaîne..." oninput="doSearch(this.value)" />
+<div class="cats" id="cats"></div>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"></div>
+<p class="note">Cliquez sur une chaîne pour ouvrir le direct · Connexion internet requise</p>
+
+<script>
+const channels = [
+  // Généraliste
+  { name:"TRT 1", cat:"Généraliste", color:"#1a3a6e", icon:"📺", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/TRT_1_logo_%282021%29.svg/200px-TRT_1_logo_%282021%29.svg.png", url:"https://www.trt1.com.tr/canli-izle" },
+  { name:"TRT 2", cat:"Généraliste", color:"#1a5276", icon:"📺", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/TRT_2_logo_%282021%29.svg/200px-TRT_2_logo_%282021%29.svg.png", url:"https://www.trtizle.com/canli/tv/trt-2" },
+  { name:"TRT İzle", cat:"Généraliste", color:"#1a3a6e", icon:"▶️", logo:"", url:"https://www.trtizle.com" },
+  { name:"Show TV", cat:"Généraliste", color:"#e65100", icon:"🎭", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Show_TV_logo.svg/200px-Show_TV_logo.svg.png", url:"https://www.showtv.com.tr/canli-yayin" },
+  { name:"Kanal D", cat:"Généraliste", color:"#00838f", icon:"🎥", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Kanal_D_logo.svg/200px-Kanal_D_logo.svg.png", url:"https://www.kanald.com.tr/canli-yayin" },
+  { name:"Star TV", cat:"Généraliste", color:"#6a1b9a", icon:"⭐", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Star_TV_%28Turkey%29_logo.svg/200px-Star_TV_%28Turkey%29_logo.svg.png", url:"https://www.startv.com.tr/canli-yayin" },
+  { name:"ATV", cat:"Généraliste", color:"#2e7d32", icon:"📹", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/ATV_Turkey_logo.svg/200px-ATV_Turkey_logo.svg.png", url:"https://www.atv.com.tr/canli-yayin" },
+  { name:"TV8", cat:"Généraliste", color:"#01579b", icon:"8️⃣", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/TV8_logo_%282013%29.svg/200px-TV8_logo_%282013%29.svg.png", url:"https://www.tv8.com.tr/canli-yayin" },
+  { name:"Kanal 7", cat:"Généraliste", color:"#4e342e", icon:"7️⃣", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Kanal_7_logo.svg/200px-Kanal_7_logo.svg.png", url:"https://www.kanal7.com/canli-izle" },
+  { name:"NOW TV (FOX)", cat:"Généraliste", color:"#c62828", icon:"🦊", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/FOX_TV_Turkey_logo.svg/200px-FOX_TV_Turkey_logo.svg.png", url:"https://www.nowtv.com.tr/canli-yayin" },
+  { name:"GS TV", cat:"Généraliste", color:"#f9a825", icon:"🏆", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/GS_TV_logo.svg/200px-GS_TV_logo.svg.png", url:"https://www.gstv.com.tr/canli-yayin" },
+  { name:"FB TV", cat:"Généraliste", color:"#1565c0", icon:"🏆", logo:"", url:"https://www.fbtv.com.tr/canli-yayin" },
+  { name:"Teve2", cat:"Généraliste", color:"#00695c", icon:"📺", logo:"", url:"https://www.teve2.com.tr/canli-yayin" },
+  // Info
+  { name:"TRT Haber", cat:"Info", color:"#c0392b", icon:"📰", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/TRT_Haber_logo_%282021%29.svg/200px-TRT_Haber_logo_%282021%29.svg.png", url:"https://www.trthaber.com/canli-yayin-izle.html" },
+  { name:"TRT World", cat:"Info", color:"#0057a8", icon:"🌍", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/TRT_World_logo.svg/200px-TRT_World_logo.svg.png", url:"https://www.trtworld.com/live" },
+  { name:"A Haber", cat:"Info", color:"#b71c1c", icon:"📡", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/A_Haber_logo.svg/200px-A_Haber_logo.svg.png", url:"https://www.ahaber.com.tr/canli-yayin" },
+  { name:"CNN Türk", cat:"Info", color:"#cc0000", icon:"📻", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/CNN_T%C3%BCrk_logo.svg/200px-CNN_T%C3%BCrk_logo.svg.png", url:"https://www.cnnturk.com/canli-yayin" },
+  { name:"NTV", cat:"Info", color:"#1565c0", icon:"📢", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/NTV_%28Turkey%29_logo.svg/200px-NTV_%28Turkey%29_logo.svg.png", url:"https://www.ntv.com.tr/canli-yayin" },
+  { name:"Habertürk", cat:"Info", color:"#b71c1c", icon:"🗞️", logo:"", url:"https://www.haberturk.com/canliyayin" },
+  { name:"TGRT Haber", cat:"Info", color:"#880e4f", icon:"📰", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/TGRT_Haber_logo.svg/200px-TGRT_Haber_logo.svg.png", url:"https://www.tgrthaber.com.tr/canli-yayin" },
+  { name:"Halk TV", cat:"Info", color:"#c62828", icon:"📣", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Halk_TV_logo.svg/200px-Halk_TV_logo.svg.png", url:"https://www.halktv.com.tr/canli-yayin" },
+  { name:"Tele 1", cat:"Info", color:"#1b5e20", icon:"📺", logo:"", url:"https://www.tele1.com.tr/canli-yayin" },
+  { name:"Bloomberg HT", cat:"Info", color:"#1565c0", icon:"💹", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Bloomberg_HT_logo.svg/200px-Bloomberg_HT_logo.svg.png", url:"https://www.bloomberght.com/canli-yayin" },
+  { name:"TV100", cat:"Info", color:"#b71c1c", icon:"💯", logo:"", url:"https://www.tv100.com/canli-yayin" },
+  { name:"Sözcü TV", cat:"Info", color:"#e65100", icon:"📰", logo:"", url:"https://www.sozcu.com.tr/sozcu-tv/canli-yayin" },
+  // Sport
+  { name:"TRT Spor", cat:"Sport", color:"#e67e00", icon:"⚽", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/TRT_Spor_logo_%282021%29.svg/200px-TRT_Spor_logo_%282021%29.svg.png", url:"https://www.trtspor.com.tr/canli-yayin-izle/trt-spor" },
+  { name:"TRT Spor Yıldız", cat:"Sport", color:"#bf360c", icon:"🏅", logo:"", url:"https://www.trtspor.com.tr/canli-yayin-izle/trt-spor-yildiz" },
+  { name:"A Spor", cat:"Sport", color:"#b71c1c", icon:"⚽", logo:"", url:"https://www.aspor.com.tr/canli-yayin" },
+  { name:"TV8,5", cat:"Sport", color:"#01579b", icon:"🎯", logo:"", url:"https://www.tv8.com.tr/tv85-canli-yayin" },
+  // Musique
+  { name:"TRT Müzik", cat:"Musique", color:"#8e44ad", icon:"🎵", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/TRT_M%C3%BCzik_logo_%282021%29.svg/200px-TRT_M%C3%BCzik_logo_%282021%29.svg.png", url:"https://www.trtizle.com/canli/tv/trt-muzik" },
+  { name:"Kral TV", cat:"Musique", color:"#c62828", icon:"👑", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Kral_TV_logo.svg/200px-Kral_TV_logo.svg.png", url:"https://www.kraltv.com.tr/canli-yayin" },
+  { name:"Kral Pop", cat:"Musique", color:"#ad1457", icon:"🎶", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Kral_Pop_logo.svg/200px-Kral_Pop_logo.svg.png", url:"https://www.kralpop.com.tr/canli-yayin" },
+  { name:"PowerTürk", cat:"Musique", color:"#0277bd", icon:"🔊", logo:"", url:"https://www.powertv.com.tr/canli-yayin" },
+  // Enfants
+  { name:"TRT Çocuk", cat:"Enfants", color:"#27ae60", icon:"🧒", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/TRT_%C3%87ocuk_logo_%282021%29.svg/200px-TRT_%C3%87ocuk_logo_%282021%29.svg.png", url:"https://www.trtcocuk.net.tr/canli-yayin" },
+  { name:"Minika Go", cat:"Enfants", color:"#f9a825", icon:"⭐", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Minika_GO_logo.svg/200px-Minika_GO_logo.svg.png", url:"https://www.minikago.com.tr/canli-yayin" },
+  { name:"Minika Çocuk", cat:"Enfants", color:"#00897b", icon:"🌈", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Minika_%28TV_channel%29_logo.svg/200px-Minika_%28TV_channel%29_logo.svg.png", url:"https://www.minika.com.tr/canli-yayin" },
+  // Docu / Culture
+  { name:"TRT Belgesel", cat:"Docu", color:"#555", icon:"🎬", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/TRT_Belgesel_logo_%282021%29.svg/200px-TRT_Belgesel_logo_%282021%29.svg.png", url:"https://www.trtizle.com/canli/tv/trt-belgesel" },
+  { name:"TRT Avaz", cat:"Culture", color:"#16a085", icon:"🌿", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/TRT_Avaz_logo_%282021%29.svg/200px-TRT_Avaz_logo_%282021%29.svg.png", url:"https://www.trtizle.com/canli/tv/trt-avaz" },
+  { name:"TRT Kurdî", cat:"Culture", color:"#7d6608", icon:"🎶", logo:"", url:"https://www.trtizle.com/canli/tv/trt-kurdi" },
+  { name:"TRT Arabi", cat:"Culture", color:"#1a3a6e", icon:"🌙", logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/TRT_Arabi_logo.svg/200px-TRT_Arabi_logo.svg.png", url:"https://www.trtarabi.com/live" },
+  // Religieux
+  { name:"Diyanet TV", cat:"Religieux", color:"#1a3a5f", icon:"🕌", logo:"", url:"https://www.diyanet.gov.tr/tr-TR/Kurumsal/Sayfalar/DiyanetTVCanliYayin.aspx" },
+  { name:"Semerkand TV", cat:"Religieux", color:"#1b5e20", icon:"☪️", logo:"", url:"https://www.semerkandtv.com.tr/canli-yayin" },
+  { name:"Hilal TV", cat:"Religieux", color:"#1a3a5f", icon:"🌙", logo:"", url:"https://www.hilaltv.com.tr/canli-yayin" },
+];
+
+let active = "Tout";
+let query = "";
+
+function getCats() {
+  return ["Tout", ...new Set(channels.map(c => c.cat))];
+}
+
+function renderCats() {
+  document.getElementById("cats").innerHTML = getCats().map(c =>
+    `<button class="cat${c===active?" on":""}" onclick="setC('${c}')">${c}</button>`
+  ).join("");
+}
+
+function setC(c) { active = c; renderCats(); renderGrid(); }
+function doSearch(q) { query = q.toLowerCase(); renderGrid(); }
+
+function logoHTML(c) {
+  if (c.logo) {
+    return `<img src="${c.logo}" alt="${c.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="fallback" style="display:none">${c.icon}</span>`;
+  }
+  return `<span class="fallback">${c.icon}</span>`;
+}
+
+function openChannel(url) {
+  window.open(url, '_blank');
+}
+
+function renderGrid() {
+  const list = channels.filter(c => {
+    const matchCat = active === "Tout" || c.cat === active;
+    const matchQ = !query || c.name.toLowerCase().includes(query) || c.cat.toLowerCase().includes(query);
+    return matchCat && matchQ;
+  });
+  document.getElementById("count").textContent = list.length + " chaîne" + (list.length > 1 ? "s" : "");
+  if (!list.length) {
+    document.getElementById("grid").innerHTML = `<div class="empty">Aucune chaîne trouvée</div>`;
+    return;
+  }
+  document.getElementById("grid").innerHTML = list.map(c =>
+    `<div class="card" onclick="openChannel('${c.url}')">
+      <div class="logo-wrap" style="background:${c.color}22; border:1px solid ${c.color}55">
+        ${logoHTML(c)}
+      </div>
+      <div class="cname">${c.name}</div>
+      <div class="ccat">${c.cat}</div>
+    </div>`
+  ).join("");
+}
+
+renderCats();
+renderGrid();
+</script>
+</body>
+</html>
